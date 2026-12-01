@@ -1,13 +1,23 @@
 extends Node
 ## Заглушка каркаса с логгером (П.2, BUILD 3_1; копия лога в Downloads —
-## BUILD 3_2). Геймплея ещё нет: сцена показывает BUILD. Сбой запуска не
-## закрывает игру молча: сбой пишется в crash_log.txt (Logger.error) и
-## синхронизируется в Downloads, на экране — подсказка, где искать лог.
+## BUILD 3_2; починка проверок на APK — BUILD 3_3). Геймплея ещё нет:
+## сцена показывает BUILD. Сбой запуска не закрывает игру молча: сбой
+## пишется в crash_log.txt (Logger.error) и синхронизируется в
+## Downloads, на экране — подсказка, где искать лог.
+##
+## BUILD 3_3: в экспортированном APK FileAccess.file_exists("res://…")
+## не находит ресурсы (PCK хранит их иначе) — проверки переведены на
+## ResourceLoader.exists(), подсчёт WAV заменён списком имён: в PCK
+## импортированные файлы лежат как *.wav.remap.
 
-const BUILD := "3_2 лог в Downloads"
+const BUILD := "3_3 починка запуска на APK"
 
-# Ожидаемое число звуков в assets/sounds (копия sounds/ из корня).
-const WAV_COUNT := 17
+# Ожидаемые звуки в assets/sounds (копия sounds/ из корня, 17 файлов).
+const WAV_NAMES := [
+	"antidote", "bandage", "bite", "close_panel", "clover", "compass",
+	"dig", "energy", "error", "fanfare", "open_panel", "pick_antidote",
+	"pick_bandage", "poison", "sell", "stone", "ui_tick",
+]
 
 
 func _ready() -> void:
@@ -26,28 +36,16 @@ func _ready() -> void:
 
 ## Проверки условий запуска — аналог try/except вокруг Game().run()
 ## в main.py pygame-версии. Каждая ошибка — в лог; на экран выводится
-## «Ошибка, смотри crash_log.txt».
+## «Ошибка, смотри crash_log.txt». Ресурсы проверяем через
+## ResourceLoader.exists(): работает и в редакторе, и в PCK.
 func _prechecks() -> bool:
-	if not FileAccess.file_exists("res://scenes/main.tscn"):
+	if not ResourceLoader.exists("res://scenes/main.tscn"):
 		Logger.error("запуск: нет главной сцены res://scenes/main.tscn")
 		return false
-	if not DirAccess.dir_exists_absolute("res://assets/sounds"):
-		Logger.error("запуск: нет папки звуков res://assets/sounds")
-		return false
-	var count := 0
-	var dir := DirAccess.open("res://assets/sounds")
-	if dir != null:
-		dir.list_dir_begin()
-		var name := dir.get_next()
-		while name != "":
-			if not dir.current_is_dir() and name.ends_with(".wav"):
-				count += 1
-			name = dir.get_next()
-		dir.list_dir_end()
-	if count != WAV_COUNT:
-		Logger.error(
-			"запуск: в assets/sounds %d WAV вместо %d" % [count, WAV_COUNT]
-		)
-		return false
-	Logger.stage("проверки запуска: %d WAV на месте" % count)
+	for wname in WAV_NAMES:
+		var path := "res://assets/sounds/%s.wav" % wname
+		if not ResourceLoader.exists(path):
+			Logger.error("запуск: нет звука %s" % path)
+			return false
+	Logger.stage("проверки запуска: %d WAV на месте" % WAV_NAMES.size())
 	return true

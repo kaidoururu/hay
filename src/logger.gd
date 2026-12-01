@@ -1,6 +1,6 @@
 extends Node
 ## Автозагрузка-логгер (П.2, BUILD 3_1; синхронизация лога в Downloads —
-## BUILD 3_2). Аналог log_crash из pygame-версии (r20): на APK консоль
+## BUILD 3_2; починка дат и проверок на APK — BUILD 3_3). Аналог log_crash из pygame-версии (r20): на APK консоль
 ## бывает недоступна, поэтому отчёт сначала дописывается в
 ## crash_log.txt, потом печатается в консоль. Логгер — ПЕРВЫЙ в списке
 ## автозагрузок: метки ранних этапов старта попадают в лог даже при
@@ -87,7 +87,9 @@ func _sync_fail(reason: String) -> void:
 
 
 func _stamp() -> String:
-	var d := Time.get_time_dict_from_system()
+	# get_datetime_dict_from_system, а не get_time_dict_from_system:
+	# у последнего нет day/month/year — в блоке лога были пустые даты.
+	var d := Time.get_datetime_dict_from_system()
 	return "%02d.%02d.%04d %02d:%02d:%02d" % [
 		d.day, d.month, d.year, d.hour, d.minute, d.second,
 	]
